@@ -98,6 +98,21 @@ top2.sub.var-refer = ${top.sub.key0}
 	assert.Eq(t, "a string value", smp.Str("top2.sub.var-refer"))
 }
 
+func TestParser_parseVar_refNames(t *testing.T) {
+	for _, name := range []string{"n", "appName", "app_name", "app-name", "app.hostName", "app.sub-key1"} {
+		p, err := properties.Parse(name + " = val\nref = ${" + name + "}\n")
+		assert.NoErr(t, err)
+		assert.Eq(t, "val", p.Str("ref"), "name: "+name)
+	}
+
+	// not a property name, or not defined
+	for _, val := range []string{"${APP_ENV}", "${1name}", "${not-exist}"} {
+		p, err := properties.Parse("APP_ENV = val\nref = " + val + "\n")
+		assert.NoErr(t, err)
+		assert.Eq(t, val, p.Str("ref"))
+	}
+}
+
 func TestParser_Parse_multiLineValS(t *testing.T) {
 	text := `key0 = val1
 top.sub2.mline1 = '''multi line

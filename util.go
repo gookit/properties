@@ -35,7 +35,9 @@ func ValDecodeHookFunc() mapstructure.DecodeHookFunc {
 }
 
 // eg: ${some.other.key} -> some.other.key
-var refRegex = regexp.MustCompile(`^[a-z][a-z\d.]+$`)
+//
+// the name must start with a lower case letter, other names are ENV vars. eg: ${APP_ENV}
+var refRegex = regexp.MustCompile(`^[a-z][\w.-]*$`)
 
 func parseVarRefName(val string) (string, bool) {
 	if !strings.HasPrefix(val, VarRefStartChars) || !strings.HasSuffix(val, "}") {
