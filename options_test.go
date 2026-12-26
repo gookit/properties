@@ -65,6 +65,27 @@ expire = 3s
 	assert.Err(t, err)
 }
 
+func TestParseTime_durationFormats(t *testing.T) {
+	tests := map[string]time.Duration{
+		"8s":    8 * time.Second,
+		"9s":    9 * time.Second,
+		"90m":   90 * time.Minute,
+		"0.5s":  500 * time.Millisecond,
+		"-3s":   -3 * time.Second,
+		"1h30m": 90 * time.Minute,
+		"100":   100,
+	}
+
+	for value, want := range tests {
+		var cfg struct {
+			Expire time.Duration `properties:"expire"`
+		}
+		err := properties.NewParser(properties.ParseTime).Unmarshal([]byte("expire = "+value), &cfg)
+		assert.NoErr(t, err, "value: "+value)
+		assert.Eq(t, want, cfg.Expire, "value: "+value)
+	}
+}
+
 func TestOptions_BeforeCollect(t *testing.T) {
 	text := `
 // properties string

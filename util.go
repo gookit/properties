@@ -23,14 +23,11 @@ func ValDecodeHookFunc() mapstructure.DecodeHookFunc {
 			return str, nil
 		}
 
-		// start char is number(1-9) and end char is a-z.
-		if str[0] > '0' && str[0] < '9' && str[ln-1] > 'a' {
-			// parse time string. eg: 10s
-			if t.Kind() == reflect.Int64 {
-				dur, err := time.ParseDuration(str)
-				if err == nil {
-					return dur, nil
-				}
+		// parse time string. eg: 10s, 0.5s, -1h30m
+		if t.Kind() == reflect.Int64 && str[ln-1] >= 'a' && str[ln-1] <= 'z' {
+			dur, err := time.ParseDuration(str)
+			if err == nil {
+				return dur, nil
 			}
 		}
 		return str, nil
