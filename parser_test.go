@@ -9,6 +9,17 @@ import (
 	"github.com/gookit/properties"
 )
 
+func TestInlineSliceAfterVariableExpansion(t *testing.T) {
+	p := properties.NewParser(properties.ParseInlineSlice)
+	err := p.Parse(`items = [one, two, three]
+large = ${items}
+single = [a]
+small = ${single}`)
+	assert.NoErr(t, err)
+	assert.Eq(t, []string{"one", "two", "three"}, p.Data["large"])
+	assert.Eq(t, []string{"a"}, p.Data["small"])
+}
+
 func TestParser_Parse(t *testing.T) {
 	text := `
 name = inhere

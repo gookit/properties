@@ -141,8 +141,8 @@ func (p *Parser) setValue(tok *textscan.ValueToken) {
 		setVal = envutil.ParseEnvValue(value)
 	}
 
-	if p.opts.InlineSlice && ln > 2 {
-		ss, ok := parseInlineSlice(value, ln)
+	if p.opts.InlineSlice {
+		ss, ok := parseInlineSlice(value)
 		if ok {
 			setVal = ss
 		}

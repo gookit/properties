@@ -51,9 +51,10 @@ func parseVarRefName(val string) (string, bool) {
 	return "", false
 }
 
-func parseInlineSlice(s string, ln int) (ss []string, ok bool) {
+func parseInlineSlice(s string) (ss []string, ok bool) {
+	ln := len(s)
 	// eg: [34, 56]
-	if s[0] == '[' && s[ln-1] == ']' {
+	if ln > 2 && s[0] == '[' && s[ln-1] == ']' {
 		return strutil.Split(s[1:ln-1], ","), true
 	}
 	return
