@@ -24,8 +24,6 @@ const (
 // Parser for parse properties contents
 type Parser struct {
 	maputil.Data
-	// last parse error
-	err error
 	// lex *lexer
 	// text string
 	opts *Options
@@ -99,16 +97,17 @@ func (p *Parser) ParseFrom(r io.Reader) error {
 
 		// collect value
 		if tok.Kind() == textscan.TokValue {
-			p.setValue(tok.(*textscan.ValueToken))
+			if err := p.setValue(tok.(*textscan.ValueToken)); err != nil {
+				return err
+			}
 		}
 	}
 
-	p.err = ts.Err()
-	return p.err
+	return ts.Err()
 }
 
 // collect set value
-func (p *Parser) setValue(tok *textscan.ValueToken) {
+func (p *Parser) setValue(tok *textscan.ValueToken) error {
 	var value string
 	if tok.Mark() == textscan.MultiLineValMarkQ {
 		value = strings.Join(tok.Values(), "")
@@ -117,9 +116,6 @@ func (p *Parser) setValue(tok *textscan.ValueToken) {
 	}
 
 	key := tok.Key()
-	if tok.HasComment() {
-		p.comments[key] = tok.Comment()
-	}
 
 	ln := len(value)
 	if p.opts.TrimValue && ln > 0 {
@@ -135,7 +131,6 @@ func (p *Parser) setValue(tok *textscan.ValueToken) {
 
 	var setVal any
 	setVal = value
-	p.smap[key] = value
 
 	if p.opts.ParseEnv && ln > 3 {
 		setVal = envutil.ParseEnvValue(value)
@@ -164,12 +159,15 @@ func (p *Parser) setValue(tok *textscan.ValueToken) {
 		p.Data[key] = setVal
 	} else if len(p.Data) == 0 {
 		p.Data = maputil.MakeByKeys(keys, setVal)
-	} else {
-		err := p.Data.SetByKeys(keys, setVal)
-		if err != nil {
-			p.err = err
-		}
+	} else if err := p.Data.SetByKeys(keys, setVal); err != nil {
+		return err
 	}
+
+	p.smap[key] = value
+	if tok.HasComment() {
+		p.comments[key] = tok.Comment()
+	}
+	return nil
 }
 
 // ErrNotFound error

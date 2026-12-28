@@ -280,3 +280,32 @@ func TestParser_Parse_err(t *testing.T) {
 	err = p.Unmarshal(nil, nil)
 	assert.ErrMsg(t, err, `cannot input empty contents to parse`)
 }
+
+func TestParser_ConflictingKeyPaths(t *testing.T) {
+	for _, tc := range []struct{ parent, child string }{
+		{"a", "a.b"},
+		{"a", "a.b.c"},
+		{"a.b", "a.b.c"},
+	} {
+		text := tc.parent + " = 1\n# rejected\n" + tc.child + " = 2\nlater = 3"
+		p, err := properties.Parse(text)
+		assert.Err(t, err, text)
+		assert.Eq(t, "1", p.Str(tc.parent))
+		assert.Eq(t, "1", p.SMap().Get(tc.parent))
+		assert.NotContainsKey(t, p.SMap(), tc.child)
+		assert.NotContainsKey(t, p.Comments(), tc.child)
+		assert.NotContainsKey(t, p.Data, "later")
+
+		assert.NoErr(t, p.Parse("other = 4"))
+		assert.Eq(t, "4", p.Str("other"))
+	}
+}
+
+func TestDecode_ConflictingKeyPaths(t *testing.T) {
+	text := []byte("a = 1\na.b = 2")
+	var dst map[string]any
+	assert.Err(t, properties.Decode(text, &dst))
+	assert.Err(t, properties.Unmarshal(text, &dst))
+	assert.Err(t, properties.NewParser().Unmarshal(text, &dst))
+	assert.Nil(t, dst)
+}
