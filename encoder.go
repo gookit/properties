@@ -38,6 +38,8 @@ func (e *Encoder) Encode(v any) ([]byte, error) {
 		return nil, nil
 	}
 
+	// Reset would reuse the backing array returned by the previous call.
+	e.buf = bytes.Buffer{}
 	if err := e.encode(v); err != nil {
 		return nil, err
 	}

@@ -61,3 +61,14 @@ func TestEncode_error(t *testing.T) {
 	assert.Nil(t, bs)
 	assert.ErrMsg(t, err, "only allow encode map and struct data")
 }
+
+func TestEncoderReuse(t *testing.T) {
+	e := properties.NewEncoder()
+	first, err := e.Encode(map[string]string{"name": "first"})
+	assert.NoErr(t, err)
+
+	second, err := e.Marshal(map[string]string{"name": "second"})
+	assert.NoErr(t, err)
+	assert.Equal(t, "name=second\n", string(second))
+	assert.Equal(t, "name=first\n", string(first))
+}
