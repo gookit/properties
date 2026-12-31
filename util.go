@@ -13,24 +13,21 @@ import (
 // ValDecodeHookFunc returns a mapstructure.DecodeHookFunc that parse time string
 func ValDecodeHookFunc() mapstructure.DecodeHookFunc {
 	return func(f reflect.Type, t reflect.Type, data any) (any, error) {
-		if f.Kind() != reflect.String {
+		if f.Kind() != reflect.String || t.Kind() != reflect.Int64 {
 			return data, nil
 		}
 
-		str := data.(string)
+		str := reflect.ValueOf(data).String()
 		ln := len(str)
-		if ln < 2 {
-			return str, nil
-		}
 
 		// parse time string. eg: 10s, 0.5s, -1h30m
-		if t.Kind() == reflect.Int64 && str[ln-1] >= 'a' && str[ln-1] <= 'z' {
+		if ln >= 2 && str[ln-1] >= 'a' && str[ln-1] <= 'z' {
 			dur, err := time.ParseDuration(str)
 			if err == nil {
 				return dur, nil
 			}
 		}
-		return str, nil
+		return data, nil
 	}
 }
 
