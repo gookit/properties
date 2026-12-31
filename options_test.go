@@ -117,3 +117,21 @@ expire = 3s
 	assert.Eq(t, 3*time.Second, cfg.Expire)
 
 }
+
+func TestBeforeCollectNamedString(t *testing.T) {
+	type setting string
+	p := properties.NewParser(properties.ParseTime, func(opts *properties.Options) {
+		opts.BeforeCollect = func(_ string, val any) any {
+			return setting(val.(string))
+		}
+	})
+
+	var cfg struct {
+		Name   any           `properties:"name"`
+		Expire time.Duration `properties:"expire"`
+	}
+	err := p.Unmarshal([]byte("name = worker\nexpire = 3s"), &cfg)
+	assert.NoErr(t, err)
+	assert.Eq(t, setting("worker"), cfg.Name)
+	assert.Eq(t, 3*time.Second, cfg.Expire)
+}
